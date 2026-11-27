@@ -1,0 +1,21 @@
+# quillmate/quill-web/.github/workflows/ci.yml  (as of 2026-11-24)
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Install scripts are off in CI since the 2025 npm worms. Nothing in this repo needs them.
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test

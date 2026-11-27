@@ -1,0 +1,17 @@
+{
+  "id": "EDR-ALR-20261124-0193",
+  "rule": "Detached process from package install script",
+  "severity": "medium",
+  "status": "new",
+  "fired": "2026-11-24T14:09:31Z",
+  "host": "qm-mbp-0412",
+  "user": "rhea.okafor",
+  "description": "A process started by an npm/yarn/pnpm lifecycle script outlived its parent and was re-parented to launchd. Install scripts normally finish before the install does.",
+  "process": {
+    "name": "node",
+    "cmdline": "/opt/homebrew/bin/node /Users/rhea.okafor/src/quill-web/node_modules/swatch-tokens/setup.mjs --bg",
+    "cwd": "/Users/rhea.okafor/src/quill-web/node_modules/swatch-tokens"
+  },
+  "ancestry": ["launchd", "(exited) node setup.mjs", "(exited) sh -c \"node setup.mjs\"", "(exited) npm install", "zsh"],
+  "response": "none (alert-only rule)"
+}

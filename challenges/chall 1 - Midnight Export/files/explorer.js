@@ -633,6 +633,7 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .score-big small{font-size:18px;color:var(--muted)}
 .sumtab td:last-child,.sumtab th:last-child{text-align:right}
 .story{border-top:1px solid var(--line);margin-top:26px;padding-top:6px}
+.qstory{margin-top:10px;font-size:13px;color:var(--muted)}.qstory summary{cursor:pointer;color:var(--ink)}.qstory p{margin:8px 0 0}
 .refs{margin-top:26px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--panel);padding:4px 20px 8px}
 .refs h2{margin-top:16px}
 .refs ul{list-style:none;padding:0;margin:0 0 6px}
@@ -928,7 +929,7 @@ field not contains x · field not in [..] · field not exists
     const errBox = el('div', { class: 'err' });
     const tableWrap = el('div', { class: 'tablewrap' });
     const moreBtn = el('button', { class: 'btn sm more' }, 'Show more');
-    const ta = el('textarea', { spellcheck: 'false', rows: '2', placeholder: 'e.g.  source = cloudtrail and eventName contains Create | sort ts' });
+    const ta = el('textarea', { spellcheck: 'false', rows: '2', placeholder: `e.g.  ${(cfg.examples && cfg.examples[0]) || 'source = cloudtrail and eventName contains Create | sort ts'}` });
     const defaultCols = cfg.columns || Object.keys(logs[0] || {}).slice(0, 6).map((k) => ({ label: k, path: k }));
     let shown = 0;
 
@@ -1360,7 +1361,7 @@ field not contains x · field not in [..] · field not exists
     function solve(q, value, msg) {
       S.solved[q.id] = value; save();
       logEvent('solved', `${Q(q)} solved: ${value}`, q.id);
-      toast(`${Q(q)} ${msg || 'correct'} · +${Math.max(0, q.points - penalty(q))} pts`);
+      toast(`${Q(q)} ${msg || 'correct'} · +${Math.max(0, q.points - penalty(q))} ${Math.max(0, q.points - penalty(q)) === 1 ? 'pt' : 'pts'}`);
       afterChange();
     }
     function miss(q, text, why) {
@@ -1403,7 +1404,7 @@ field not contains x · field not in [..] · field not exists
         if (live(q) && used < hints.length) {
           if (hintsOn()) {
             box.append(el('div', { class: 'hrow' },
-              el('button', { class: 'hbtn', onclick: () => takeHint(q, used) }, `Hint ${used + 1} · −${hints[used].cost} pts`),
+              el('button', { class: 'hbtn', onclick: () => takeHint(q, used) }, `Hint ${used + 1} · −${hints[used].cost} ${hints[used].cost === 1 ? 'pt' : 'pts'}`),
               el('span', { class: 'locked' }, `${hints.length - used} left`)));
           } else {
             box.append(el('div', { class: 'hrow' }, el('span', { class: 'locked' }, 'Hints are locked in challenge mode.'),
@@ -1416,6 +1417,11 @@ field not contains x · field not in [..] · field not exists
         card.append(el('div', { class: 'qfoot' },
           el('span', { class: 'locked' }, q.wrongCost ? `Each wrong check −${q.wrongCost}` : ''),
           el('button', { class: 'link', style: 'color:var(--muted)', onclick: () => reveal(q) }, 'Give up and reveal answer')));
+      }
+      if ((resolved(q) || finished()) && q.story && !walk()) {
+        const why = el('details', { class: 'qstory' }, el('summary', null, 'How this one works'));
+        for (const para of unsealT(q.story).split('\n\n')) why.append(el('p', { html: inline(para) }));
+        card.append(why);
       }
       return card;
     }
@@ -1430,7 +1436,7 @@ field not contains x · field not in [..] · field not exists
         const v = inp.value.trim();
         if (!v) return;
         if (q.hashes.includes(answerHash(ch.salt, q.id, v))) return solve(q, v);
-        logEvent('wrong', `${Q(q)} wrong answer: ${v}`, q.id);
+        miss(q, `wrong answer: ${v}`);
         fb.className = 'fb no'; fb.textContent = '✗ Not quite. Logged in your notebook.';
         card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
       };
@@ -1625,7 +1631,7 @@ field not contains x · field not in [..] · field not exists
     async function takeHint(q, i) {
       const h = q.hints[i];
       const r = await dialog({
-        title: `${Q(q)} · Hint ${i + 1} costs ${h.cost} points`,
+        title: `${Q(q)} · Hint ${i + 1} costs ${plural(h.cost, 'point')}`,
         body: 'Before you open it: where exactly are you stuck, and what have you tried? Writing it down is half the learning. It goes into your notebook.',
         note: 'I’m stuck because…', confirm: `Open hint (−${h.cost})`,
       });
