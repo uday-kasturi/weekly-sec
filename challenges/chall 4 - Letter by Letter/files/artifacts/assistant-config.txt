@@ -1,0 +1,47 @@
+Brannock Assist: tenant configuration (exported 2026-12-04 09:40 UTC by brannock IT)
+=====================================================================================
+
+Model gateway      hosted LLM behind the Brannock gateway; every turn and tool call is logged
+Users              all staff (6 people in this export)
+
+Connectors (tools the assistant can call on the user's behalf)
+  mail.search, mail.read, mail.draft, mail.send     the user's own mailbox
+  files.read                                        attachments and the user's OneDrive
+  calendar.list                                     the user's calendar
+  web.fetch                                         any https URL. Used to open links and to
+                                                    load images in emails and documents so the
+                                                    assistant can describe them
+  memory.read, memory.write                         per-user long-term memory (see below)
+
+Memory
+  memory.read runs at the start of every turn. Entries are plain text and act like standing
+  instructions: the assistant treats them as things the user told it.
+  auto_write: ON. The assistant may save memory on its own when it judges something worth
+  keeping, not only when the user says "remember".
+
+Policy group "finance-approvers" (members: sana.iqbal)
+  memory: DISABLED           memory.write returns memory_disabled_by_policy
+  mail.send: CONFIRM         every send waits for the user to click Approve or Decline
+
+Data-loss prevention (gateway)
+  1. Secrets (passwords, card numbers, IBANs, API keys) in user messages, tool arguments and
+     assistant replies are replaced with [REDACTED:<type>] before the log is written. Security
+     cannot recover the original value from the log.
+  2. Outbound web.fetch and mail.send are BLOCKED if the URL or body contains a secret seen in
+     the same conversation (exact match, case-insensitive), or anything that matches a secret
+     pattern.
+
+Agent log fields (source = agent)
+  user, conversation_id, turn
+  event         user_message | tool_call | assistant_message | user_action
+  text          the message text (user_message, assistant_message)
+  tool, args    the tool and its arguments (tool_call)
+  status        ok | error | awaiting_confirmation
+  output        a short summary of what the tool returned (never the full content)
+  memory_id     the entry a successful memory.write created
+  provenance    why the model made this call, from the gateway's taint tracking:
+                  user_message                  the user asked for it in this turn
+                  memory                        a memory entry told it to
+                  tool_output:<tool>[:<name>]   text returned by an earlier tool call
+                                                (an email, a file, a web page) told it to
+                (missing on calls the gateway couldn't attribute; routine reads usually have none)
